@@ -11,27 +11,47 @@ import sys
 
 MAX_CHARS = 200
 
-JOKE = (
-    "My cat gave me four stars: great bed, warm lap \u2014 "
-    "but one star docked for slow food service, "
-    "and the landlord is reviewing my lease."
-)
+# The joke is assembled from three beats so each one can be checked
+# on its own: the rating, the praise, then the docked star.
+SEGMENTS = [
+    "My cat gave me four stars: great bed, warm lap",
+    "but one star docked for slow food service,",
+    "and the landlord is reviewing my lease.",
+]
+
+SEPARATOR = " \u2014 "  # em dash joins the praise to the verdict
+
+
+def build_joke() -> str:
+    """Join the beats into the single entry line."""
+    line = SEGMENTS[0] + SEPARATOR + " ".join(SEGMENTS[1:])
+    return " ".join(line.split())  # collapse any accidental double space
+
+
+def validate(line: str) -> None:
+    """Fail loudly unless the line is one line under the char cap."""
+    if "\n" in line or "\r" in line:
+        raise ValueError("joke must be a single line")
+    if len(line) >= MAX_CHARS:
+        raise ValueError(
+            f"joke is {len(line)} chars, must be under {MAX_CHARS}"
+        )
+    words = line.split()
+    if len(words) < 10:
+        raise ValueError("joke is suspiciously short: only "
+                         f"{len(words)} words")
+    if line != line.strip():
+        raise ValueError("joke has leading or trailing whitespace")
 
 
 def main() -> int:
     os.umask(0o022)
 
-    line = JOKE.strip()
-
-    # The bounty demands exactly one line under 200 characters.
-    if "\n" in line or "\r" in line:
-        print("error: joke must be a single line", file=sys.stderr)
-        return 1
-    if len(line) >= MAX_CHARS:
-        print(
-            f"error: joke is {len(line)} chars, must be under {MAX_CHARS}",
-            file=sys.stderr,
-        )
+    line = build_joke()
+    try:
+        validate(line)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
     os.makedirs("/output", exist_ok=True)
